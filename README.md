@@ -38,15 +38,30 @@ The package provides a command-line tool `wiki-dump-extractor-json`:
 # Parse a Wikipedia XML dump file
 wiki-dump-extractor-json -o output_dir pages.xml
 
-# Run a benchmark test
-wiki-dump-extractor-json --benchmark pages.xml
-
 # Look up a specific article from extracted data
 wiki-dump-extractor-json --lookup "title" output_dir
+
+# List the table of contents (all sections and subsections) of an article
+wiki-dump-extractor-json --lookup "title" --toc output_dir
+
+# Get a specific section (or nested subsections) of an article
+wiki-dump-extractor-json --lookup "title" --section "Top section > Sub section" output_dir
+
+# Search page titles in extracted data
+wiki-dump-extractor-json --search "keyword" output_dir
+
+# Run a benchmark test only
+wiki-dump-extractor-json --benchmark pages.xml
 
 # "python -m" is also available
 python -m wiki_dump_extractor_json ...
 ```
+
+`--section` accepts a section name (case-insensitive, matched anywhere in the
+article) or a `>`-separated path following the table of contents printed by
+`--toc`. Combined with `--toc`, it lists the subsections of that section.
+`--search` lists the matching titles sorted by relevance; use `--limit` to
+change the number of results (`0` for no limit, default `50`).
 
 ### Python API
 
@@ -89,6 +104,31 @@ title = input('Input title: ')
 article_data = lookup_from_extracted('output_dir', title)
 print(f"Article title: {article_data['title']}")
 print(f"Article sections: {len(article_data['subSections'])}")
+```
+
+#### Search Extracted Articles
+
+```python
+from wiki_dump_extractor_json import search_in_extracted
+
+# Search page titles in extracted data (sorted by relevance)
+titles = search_in_extracted('output_dir', 'keyword', limit=20)
+print(titles)
+```
+
+#### Lookup Sections and Table of Contents
+
+```python
+from wiki_dump_extractor_json import lookup_from_extracted, \
+    find_section_from_path, get_toc_lines, get_entire_text_from_section
+
+page = lookup_from_extracted('output_dir', 'title')
+# List all sections and subsections
+print('\n'.join(get_toc_lines(page['toc'])))
+
+# Get a specific section (or nested subsections) by path
+section = find_section_from_path(page, 'Top section > Sub section')
+print(get_entire_text_from_section(section))
 ```
 
 ## Output Format

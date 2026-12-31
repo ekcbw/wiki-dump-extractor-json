@@ -1,6 +1,6 @@
 [project]
 name = "wiki-dump-extractor-json"
-version = "1.0.5"
+version = "1.0.6"
 description = "An efficient Wikipedia XML dump extractor which converts each page to JSON."
 readme = "README.md"
 license = "MIT"

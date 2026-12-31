@@ -188,3 +188,29 @@ def lookup_from_extracted(path: str, title: str, follow_redirection=True) -> dic
             raise RecursionError(
                 f"circular redirection from {title!r} detected") from None
     return page
+
+def search_in_extracted(path: str, keyword: str,
+                        limit: int | None = None) -> list[str]:
+    if not os.path.isfile(os.path.join(path, "index.json")):
+        raise ValueError("not a path of dump extraction")
+    keyword = keyword.strip().casefold()
+    if not keyword:
+        raise ValueError("search keyword cannot be empty")
+
+    matches: list[tuple[int, int, str]] = []
+    for title in load_all_indexes(path):
+        folded_title = title.casefold()
+        if folded_title == keyword:
+            rank = 0
+        elif folded_title.startswith(keyword):
+            rank = 1
+        elif keyword in folded_title:
+            rank = 2
+        else:
+            continue
+        matches.append((rank, len(title), title))
+    matches.sort()
+    titles = [title for _, _, title in matches]
+    if limit is None or limit <= 0:
+        return titles
+    return titles[:limit]

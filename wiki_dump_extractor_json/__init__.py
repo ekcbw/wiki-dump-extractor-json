@@ -4,8 +4,11 @@ from mwparserfromhell.wikicode import Wikicode
 from .dump_xml_parser import parse_xml_dump, WikiPage
 
 __all__ = ["parse_source", "filter_refs", "parse_xml_dump",
-           "WikiPage", "lookup_from_extracted"]
-__version__ = "1.0.5"
+           "WikiPage", "lookup_from_extracted", "search_in_extracted",
+           "get_toc_from_sections", "get_toc_lines",
+           "get_entire_text_from_section", "find_section",
+           "find_section_from_path"]
+__version__ = "1.0.6"
 
 def strip_comments(source: str) -> str:
     return re.sub("<!--.*?-->", "", source)
@@ -51,6 +54,43 @@ def get_entire_text_from_section(section: dict):
                      for sec in section['subSections'])
     return f"{section['leading']}\n{text}"
 
+def get_toc_lines(toc: list[dict], level: int = 1):
+    for item in toc:
+        yield f"{'#'*level} {item['title']}"
+        yield from get_toc_lines(item['sub'], level + 1)
+
+def find_section(node: dict, name: str) -> dict | None:
+    name = name.strip().lower()
+    for sub in node['subSections']:
+        if sub['title'].strip().lower() == name:
+            return sub
+        result = find_section(sub, name)
+        if result is not None:
+            return result
+    return None
+
+def find_section_from_path(parsed: dict, section: str) -> dict:
+    if section.lstrip().startswith("#"):
+        raise ValueError(f"{section!r} cannot include leading '#'")
+    sections = [sec.strip().lower() for sec in section.split(">")]
+    if not all(sections):
+        raise ValueError(f"invalid section path {section!r}")
+
+    if len(sections) == 1:
+        node = find_section(parsed, sections[0])
+        if node is None:
+            raise ValueError(f"Section {sections[0]!r} not found")
+        return node
+
+    node = parsed
+    for sec in sections:
+        for sub in node['subSections']:
+            if sub['title'].strip().lower() == sec:
+                node = sub; break
+        else:
+            raise ValueError(f"Sub section {sec!r} not found")
+    return node
+
 def parse_section(wikicode: Wikicode, level: int) -> dict:
     sections = wikicode.get_sections(levels=[level])
     leading = str(wikicode)
@@ -86,5 +126,5 @@ def parse_source(source: str) -> dict:
             "references": refs,
             "redirectedTo": redirection}
 
-from .extractor import lookup_from_extracted, \
+from .extractor import lookup_from_extracted, search_in_extracted, \
     load_all_indexes, find_page_from_file # pylint: disable=R0401
